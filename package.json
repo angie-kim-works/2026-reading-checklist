@@ -1,0 +1,6 @@
+{
+  "name": "todoktodok-reading-receipt",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=18" }
+}

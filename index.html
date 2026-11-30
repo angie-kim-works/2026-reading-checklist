@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>토독토독 2026 독서 정산표</title>
+<link rel="preload" href="fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Pretendard";src:url("fonts/PretendardVariable.woff2") format("woff2-variations"),url("fonts/PretendardVariable.woff2") format("woff2");font-weight:45 920;font-style:normal;font-display:swap}
+@font-face{font-family:"Galmuri11";src:url("fonts/Galmuri11.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Galmuri11";src:url("fonts/Galmuri11-Bold.woff2") format("woff2");font-weight:700;font-display:swap}
+/* VOICE: 연말 독서모임의 장난스럽고 따뜻한 결산, 하지만 깔끔하게
+   IDEA: 서점 계산대에서 뽑아 준 "1년 독서 영수증" — 정산서 = 영수증
+   PICTURE: 지그재그로 찢긴 감열지 영수증(목표 달성 도장은 빨강, 미달성 도장은 파랑), 쌓인 책 더미 위의 숫자, 도트 글꼴 책 목록, 바코드
+   COLOUR and TYPE: 베이지 바탕 + 감열지 + 차콜 잉크 한 색 / 책 목록은 Galmuri11 도트 글꼴 / Pretendard 단일 서체 — 타이틀 800, 큰 숫자 700
+   LAYOUT: 모바일 한 열. 작성 ↔ 미리보기 탭, 하단 고정 버튼 */
+:root{color-scheme:light dark;--bg:light-dark(#f0eee6,#262624);--panel:light-dark(#faf9f5,#30302e);--ink:light-dark(#2b2a27,#f0eee6);--sub:light-dark(#73716a,#b0aea5);--line:light-dark(#e2ded2,#45443f);--field:light-dark(#f3f1ea,#3a3936);--on:light-dark(#faf9f5,#2b2a27)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Pretendard",-apple-system,system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sub);outline-offset:2px}
+.wrap{max-width:440px;margin:0 auto;padding:0 16px}
+header{color:var(--ink);padding:28px 4px 18px}
+header h1{font:800 32px/1.2 "Pretendard",-apple-system,system-ui,sans-serif;margin:0;text-wrap:balance;letter-spacing:-.6px}
+header p{margin:8px 0 0;color:var(--sub);font-size:15px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--field);border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:16px}
+.tabs button{border:0;background:none;color:var(--sub);min-height:44px;border-radius:10px;font-weight:600}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--on)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px 16px;margin-bottom:12px}
+.panel h2{font-size:17px;margin:0 0 4px}
+.panel .hint{color:var(--sub);font-size:13px;margin:0 0 14px}
+label.f{display:block;font-size:13px;color:var(--sub);margin:12px 0 6px}
+input[type=text],input[type=search],input[type=number]{width:100%;min-height:48px;border:1px solid var(--line);background:var(--field);border-radius:12px;padding:10px 14px;font-size:16px}
+.prof{display:flex;gap:14px;align-items:center}
+.av{width:72px;height:72px;border-radius:50%;flex:none;background:#dfe3f3 center/cover no-repeat;border:2px solid var(--line);position:relative}
+.av-edit{position:absolute;right:-4px;bottom:-4px;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--on);border:2px solid var(--panel);display:grid;place-items:center;font-size:16px;line-height:1}
+.presets{display:flex;gap:6px;margin-top:12px;overflow-x:auto;padding:2px}.presets button{flex:none}
+.presets button{width:41px;height:41px;border-radius:50%;border:2px solid var(--panel);background:center/cover no-repeat;padding:0;overflow:hidden}
+.presets button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--panel) inset}
+.presets .up{background:var(--field);border:1px dashed var(--sub);font-size:12px;color:var(--sub)}
+.step{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:8px;align-items:center}
+.step button{height:48px;border-radius:12px;border:1px solid var(--line);background:var(--field);font-size:22px}
+.step input{text-align:center;padding:4px!important;font:600 22px "Pretendard",-apple-system,system-ui,sans-serif}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.two .step{grid-template-columns:40px minmax(0,1fr) 40px;gap:6px}
+.two .step button{height:44px}
+.slot{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.slot:first-of-type{border-top:0}
+.slot .rk{width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--panel);font-size:13px;font-weight:700;display:grid;place-items:center;flex:none}
+.slot .tx{flex:1}
+.thumb{width:40px;height:58px;border-radius:3px;flex:none;background:var(--field) center/cover no-repeat;border:1px solid var(--line)}
+.empty{padding:18px 4px;text-align:center}.res .empty button{display:inline-flex;width:auto;justify-content:center;align-items:center;border:1px solid var(--line);border-radius:12px;background:var(--field);padding:0 20px;min-height:44px;font-weight:600}.empty p{margin:0 0 12px;color:var(--sub);font-size:14px}
+.slot .tx b{display:block;font-size:15px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slot .tx span{font-size:13px;color:var(--sub)}
+.slot .act{border:1px solid var(--line);background:var(--field);border-radius:10px;min-height:40px;padding:0 12px;font-size:14px;flex:none}
+.todo{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.todo .ck{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--field);flex:none;font-size:18px}
+.todo .ck[aria-pressed=true]{background:var(--ink);color:var(--on);border-color:var(--ink)}
+.todo .rm{width:44px;height:44px;border:0;background:none;color:var(--sub);font-size:20px;flex:none}
+.addrow{display:flex;gap:8px}.addrow button{flex:none;min-width:64px;border:0;border-radius:12px;background:var(--ink);color:var(--panel);font-weight:600}
+.reset{display:block;margin:6px auto 0;border:0;background:none;color:var(--sub);text-decoration:underline;min-height:44px;font-size:14px}
+.sample{color:var(--sub);font-size:13px;text-align:center;margin:10px 0 0}
+/* 영수증: 감열지(#fdfcf8) + 차콜 잉크(#2b2a27) 두 가지 색만 사용 */
+.stage{display:flex;justify-content:center;padding:6px 0 4px}
+#card{width:100%;max-width:380px;filter:drop-shadow(0 10px 22px rgba(60,50,30,.22))}
+.zz{display:block;width:100%;height:10px}
+.rc{background:#fdfcf8;color:#2b2a27;padding:16px 22px 22px;font:500 12px/1.5 "Pretendard",-apple-system,system-ui,sans-serif;position:relative}
+.rc-head{text-align:center}
+.rc-shop{font-weight:700;font-size:11px;letter-spacing:1.5px;white-space:nowrap}
+.rc-title .nw{white-space:nowrap}
+.rc-title{text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere;font:800 min(25px,6vw)/1.25 "Pretendard",-apple-system,system-ui,sans-serif;margin:4px 0 2px;letter-spacing:-.6px}
+.rc-meta{font-size:11px;opacity:.65}
+.cut{border-top:1.5px dashed #2b2a27;margin:16px 0}
+.dbl{height:5px;border-top:1.5px solid #2b2a27;border-bottom:1.5px solid #2b2a27;margin:16px 0}
+.rc-prof{display:flex;align-items:center;gap:12px;position:relative;padding-right:84px}
+.rc-av{width:48px;height:48px;border-radius:50%;border:1.5px solid #2b2a27;flex:none;display:block;background:#fdfcf8}
+.rc-prof small{display:block;font-size:11px;opacity:.65}
+.rc-prof b{font-size:17px;font-weight:700;line-height:1.25;word-break:keep-all;overflow-wrap:anywhere}
+.stamp{position:absolute;right:0;top:50%;margin-top:-37px;width:74px;height:74px;border:2.5px solid #2b2a27;border-radius:50%;display:grid;place-items:center;text-align:center;transform:rotate(-14deg);font:800 14px/1.15 "Pretendard",-apple-system,system-ui,sans-serif;opacity:.85}
+.stamp span{display:block;font-size:9px;font-weight:600;margin-top:2px}
+.stamp.ok{border-color:#d63b26;color:#d63b26;opacity:.9}
+.stamp.next{border-color:#2852c8;color:#2852c8;opacity:.9;width:84px;height:84px;margin-top:-42px;font-size:12px;line-height:1.2}
+.stamp.next b{font-size:15px;font-weight:800;display:block}
+.rc-sec{display:flex;justify-content:space-between;font-weight:700;font-size:12px;margin-bottom:10px}
+.ln{display:flex;align-items:baseline;gap:6px;font-size:13px;margin-top:3px}
+.ln .ld{flex:1;border-bottom:1.5px dotted rgba(43,42,39,.45)}
+.ln b{font-weight:700}
+.pile{display:flex;flex-direction:column;align-items:center;margin:4px 0 14px}
+.pile .n{font:800 52px/1 "Pretendard",-apple-system,system-ui,sans-serif;letter-spacing:-2px;margin-bottom:6px}
+.pile .n em{font-style:normal;font-size:16px;font-weight:700;letter-spacing:0;margin-left:3px}
+.vb{height:15px;border:1.5px solid #2b2a27;border-radius:2px;margin-top:-1.5px;position:relative;background:#fdfcf8}
+.vb.ink{background:#2b2a27}
+.vb i{position:absolute;top:3px;bottom:3px;width:5px;border-left:1.5px solid #2b2a27;border-right:1.5px solid #2b2a27}
+.vb.ink i{border-color:#fdfcf8}
+.pile.plan .vb{border-style:dashed;background:#fdfcf8}
+.pile.plan .vb i{display:none}
+.pile .floor{width:200px;border-top:1.5px solid #2b2a27;margin-top:-1.5px}
+.pile .lb{font-size:11px;font-weight:600;margin-top:6px}
+.best{font-family:"Galmuri11","Pretendard",monospace;font-size:11px;line-height:1.6}
+.best .hd{display:flex;justify-content:space-between;font-weight:700;margin-bottom:6px}
+.best .row{display:flex;gap:12px;align-items:center;padding:7px 0;border-top:1.5px dotted rgba(43,42,39,.45)}
+.best .row:first-of-type{border-top:0}
+.best .rk{font-weight:700;width:18px;flex:none;align-self:flex-start}
+.best .tx{flex:1}
+.best .tt{font-weight:700;word-break:keep-all}
+.best .au{opacity:.7;word-break:keep-all}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{display:flex;gap:9px;align-items:flex-start;padding:3px 0;font-size:13px;line-height:1.45;word-break:keep-all}
+.tl .b{width:14px;height:14px;border:1.5px solid #2b2a27;border-radius:2px;flex:none;margin-top:2px;display:grid;place-items:center;font:700 10px/1 sans-serif}
+.tl .done .b{background:#2b2a27;color:#fdfcf8}
+.tl .done span{text-decoration:line-through;opacity:.55}
+.total{display:flex;justify-content:space-between;font-weight:800;font-size:16px}
+.thanks{text-align:center;font-size:11px;margin-top:8px;opacity:.75}
+.barcode{display:flex;height:42px;justify-content:center;margin-top:14px}
+.barcode i{display:block;height:100%;background:#2b2a27}
+/* 하단 고정 바 / 시트 / 토스트 */
+.dock{position:fixed;left:0;right:0;bottom:0;padding:12px 16px 16px;background:linear-gradient(transparent,var(--bg) 35%);z-index:5}
+.dock button{display:block;width:100%;max-width:408px;margin:0 auto;min-height:54px;border:0;border-radius:16px;background:var(--ink);color:var(--on);font-weight:700;font-size:17px}
+.dock button:disabled{opacity:.6}
+.sheet{position:fixed;inset:0;background:rgba(30,28,24,.5);display:none;align-items:flex-end;z-index:10}
+.sheet.on{display:flex}
+.sheet .in{background:var(--panel);width:100%;max-width:480px;margin:0 auto;border-radius:20px 20px 0 0;padding:16px 16px 24px;max-height:86vh;display:flex;flex-direction:column}
+.sheet .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.sheet .top h3{margin:0;font-size:17px}
+.x{width:44px;height:44px;border:0;background:none;font-size:24px;color:var(--sub)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
+.seg button{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--field);font-size:14px}
+.seg button[aria-selected=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.res{overflow-y:auto;margin-top:10px;flex:1}
+.res button{color:var(--ink);display:flex;gap:12px;width:100%;text-align:left;align-items:center;border:0;border-bottom:1px solid var(--line);background:none;padding:10px 2px}
+.res b{display:block;font-size:15px}.res span{font-size:13px;color:var(--sub)}
+.note{font-size:12px;color:var(--sub);margin:8px 0 0}
+.btn2{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--field);padding:0 14px}
+.btnp{width:100%;min-height:50px;border:0;border-radius:14px;background:var(--ink);color:var(--on);font-weight:700;margin-top:16px}
+.view{position:fixed;inset:0;background:rgba(30,28,24,.9);display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px;z-index:12;gap:14px}
+.view.on{display:flex}
+.view img{max-width:100%;max-height:68vh;border-radius:6px}
+.view p{color:#fff;margin:0;font-size:14px;text-align:center}
+.view .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.view .row a,.view .row button{min-height:48px;padding:0 18px;border-radius:12px;border:0;background:#f0eee6;color:#2b2a27;font-weight:700;display:inline-flex;align-items:center;text-decoration:none}
+.view .row .ghost{background:rgba(255,255,255,.16);color:#fff}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#2b2a27;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+.toast.on{opacity:1}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:no-preference){#card.pop{animation:pop .5s cubic-bezier(.2,.9,.3,1.2)}@keyframes pop{from{transform:translateY(-24px);opacity:0}}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>토독토독 2026 독서 정산표</h1>
+    <p>한 해 동안 읽은 책을 영수증 한 장으로 정산해요.</p>
+  </header>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tab-edit" aria-selected="true">작성하기</button>
+    <button role="tab" id="tab-view" aria-selected="false">정산표 보기</button>
+  </div>
+
+  <section id="pane-edit">
+    <div class="panel">
+      <h2>프로필</h2>
+      <p class="hint">사진을 올리거나 기본 캐릭터를 골라 주세요.</p>
+      <div class="prof">
+        <button class="av" id="avBig" aria-label="프로필 사진 올리기"><span class="av-edit">+</span></button>
+        <div style="flex:1"><label class="f" for="name" style="margin-top:0">이름</label><input type="text" id="name" maxlength="16" placeholder="이름 또는 닉네임"></div>
+      </div>
+      <div class="presets" id="presets"></div>
+      <input type="file" id="avFile" accept="image/*" hidden>
+    </div>
+
+    <div class="panel">
+      <h2>올해의 독서</h2>
+      <p class="hint">연초에 세운 목표와 실제로 읽은 권수예요.</p>
+      <div class="two">
+        <div><label class="f" for="goal">올해의 목표 권수</label><div class="step" data-for="goal"><button data-d="-1" aria-label="목표 줄이기">−</button><input type="number" id="goal" inputmode="numeric" min="0" max="999"><button data-d="1" aria-label="목표 늘리기">+</button></div></div>
+        <div><label class="f" for="read">실제 읽은 권수</label><div class="step" data-for="read"><button data-d="-1" aria-label="읽은 권수 줄이기">−</button><input type="number" id="read" inputmode="numeric" min="0" max="999"><button data-d="1" aria-label="읽은 권수 늘리기">+</button></div></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>올해의 책 3대장</h2>
+      <p class="hint">책 제목으로 검색해서 골라 주세요. 검색에 없는 책만 직접 입력해요.</p>
+      <div id="slots"></div>
+    </div>
+
+    <div class="panel">
+      <h2>내년의 목표</h2>
+      <label class="f" for="next">2027년 목표 권수</label>
+      <div class="step" data-for="next"><button data-d="-1" aria-label="내년 목표 줄이기">−</button><input type="number" id="next" inputmode="numeric" min="0" max="999"><button data-d="1" aria-label="내년 목표 늘리기">+</button></div>
+      <label class="f">자유 목표 (최대 6개)</label>
+      <div id="todos"></div>
+      <form class="addrow" id="addTodo"><input type="text" id="todoIn" maxlength="40" placeholder="예: 벽돌책 한 권 끝내기"><button type="submit">추가</button></form>
+    </div>
+    <p class="sample">처음 열면 샘플 내용이 채워져 있어요.</p>
+    <button class="reset" id="reset">처음부터 다시 쓰기</button>
+  </section>
+
+  <section id="pane-view" hidden>
+    <div class="stage"><div id="card"></div></div>
+  </section>
+</div>
+
+<div class="dock"><button id="dockBtn">정산표 보기</button></div>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="in">
+    <div class="top"><h3 id="sheetTitle">책 고르기</h3><button class="x" id="sheetX" aria-label="닫기">×</button></div>
+    <div id="paneS" style="display:flex;flex-direction:column;min-height:0;flex:1">
+      <form id="sForm"><input type="search" id="sIn" placeholder="책 제목으로 검색" aria-label="책 제목으로 검색" enterkeyhint="search"></form>
+      <p class="note" id="sNote"></p>
+      <div class="res" id="res"></div>
+    </div>
+    <form class="manual" id="paneM" hidden>
+      <p class="note" style="margin-top:0">검색에 나오지 않는 책만 직접 적어 주세요.</p>
+      <label class="f" for="mT">책 제목</label><input type="text" id="mT" maxlength="60" required>
+      <label class="f" for="mA">작가</label><input type="text" id="mA" maxlength="40">
+      <label class="f" for="mP">출판사</label><input type="text" id="mP" maxlength="40">
+      <button class="btn2" type="button" id="mBack" style="margin-top:12px;width:100%">다시 검색하기</button>
+      <button class="btnp" type="submit">이 책으로 할게요</button>
+    </form>
+  </div>
+</div>
+
+<div class="view" id="view">
+  <img id="viewImg" alt="저장할 독서 정산표 이미지">
+  <p id="viewMsg">이미지를 길게 눌러 사진첩에 저장할 수도 있어요.</p>
+  <div class="row"><a id="viewDl" download="독서정산표.png">이미지 저장</a><button id="viewShare" hidden>공유하기</button><button class="ghost" id="viewX">닫기</button></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+{
+/* ───────── 책 검색 ─────────
+   배포 환경: /api/books 서버 함수(카카오 책 검색)가 제목으로 검색해 [{title, author, publisher, cover}] 를 돌려줍니다.
+   서버 함수에 닿지 못하는 미리보기 화면에서는 아래 샘플 목록으로 대신 검색해요. */
+const BOOK_API = '/api/books';
+let usingSample = false;
+async function searchBooks(q){
+  try{
+    const r = await fetch(`${BOOK_API}?title=${encodeURIComponent(q)}`);
+    if(!r.ok) throw new Error('http ' + r.status);
+    usingSample = false; return await r.json();
+  }catch(e){
+    usingSample = true;
+    const k = q.replace(/\s/g,'');
+    return MOCK.filter(b => b.title.replace(/\s/g,'').includes(k));
+  }
+}
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const svgUri = s => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
+const bg = u => u ? `background-image:url("${String(u).replace(/"/g,'%22')}")` : '';
+
+const MOCK = [
+  ['소년이 온다','한강','창비'],['작별하지 않는다','한강','문학동네'],['이처럼 사소한 것들','클레어 키건','다산책방'],
+  ['불편한 편의점','김호연','나무옆의자'],['도둑맞은 집중력','요한 하리','어크로스'],['어린 왕자','앙투안 드 생텍쥐페리','열린책들'],
+  ['데미안','헤르만 헤세','민음사'],['채식주의자','한강','창비'],['아몬드','손원평','창비'],['사피엔스','유발 하라리','김영사']
+].map(([title,author,publisher]) => ({title,author,publisher}));
+
+/* 작가·제목 표기 정리: "앤디 위어 (지은이), 강동혁 (옮긴이)" → "앤디 위어" / "제목 - 부제" → "제목" */
+const cleanAuthor = a => { const parts = String(a||'').split(/\s*,\s*/); const main = parts.filter(p=>/지은이|글\)/.test(p)); return (main.length?main:parts.slice(0,1)).map(p=>p.replace(/\s*\([^)]*\)/g,'')).join(', '); };
+const cleanTitle = t => String(t||'').replace(/\s+-\s+.*$/,'');
+
+/* 기본 캐릭터 (직접 그린 단순 도형) */
+const AV = [
+  ['#e6d6b0','<path d="M28 40c8-5 16-5 22 0v28c-6-5-14-5-22 0zM72 40c-8-5-16-5-22 0v28c6-5 14-5 22 0z" fill="#2b2a27"/>'],
+  ['#3d3d3a','<path d="M62 22a28 28 0 1 0 16 46A24 24 0 0 1 62 22z" fill="#e6d6b0"/><circle cx="74" cy="30" r="3" fill="#fff"/>'],
+  ['#cfd3c6','<circle cx="34" cy="52" r="12" fill="none" stroke="#2b2a27" stroke-width="5"/><circle cx="66" cy="52" r="12" fill="none" stroke="#2b2a27" stroke-width="5"/><path d="M46 50q4-4 8 0" stroke="#2b2a27" stroke-width="5" fill="none"/>'],
+  ['#b98f86','<path d="M50 20l8 20 22 2-17 14 6 21-19-12-19 12 6-21-17-14 22-2z" fill="#fff"/>'],
+  ['#7f8c7b','<ellipse cx="38" cy="35" rx="9" ry="16" transform="rotate(-12 38 35)" fill="#fdfcf8"/><ellipse cx="62" cy="35" rx="9" ry="16" transform="rotate(12 62 35)" fill="#fdfcf8"/><ellipse cx="50" cy="62" rx="25" ry="22" fill="#fdfcf8"/><circle cx="41" cy="62" r="3.2" fill="#2b2a27"/><circle cx="59" cy="62" r="3.2" fill="#2b2a27"/>'],
+  ['#ddd5c3','<path d="M27 54L32 24L48 42zM73 54L68 24L52 42z" fill="#2b2a27"/><ellipse cx="50" cy="62" rx="25" ry="22" fill="#2b2a27"/><circle cx="41" cy="61" r="7" fill="none" stroke="#fdfcf8" stroke-width="3"/><circle cx="59" cy="61" r="7" fill="none" stroke="#fdfcf8" stroke-width="3"/><path d="M48 61h4" stroke="#fdfcf8" stroke-width="3"/>']
+].map(([c,g]) => svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 100 100"><rect width="100" height="100" fill="${c}"/>${g}</svg>`));
+
+const SAMPLE = () => ({
+  name:'책 읽는 다람쥐', avatar:AV[0], goal:24, read:27, next:30,
+  books:[MOCK[2],MOCK[0],MOCK[4]].map(b=>({...b})),
+  todos:[{text:'매달 모임 책 끝까지 읽기',done:false},{text:'벽돌책 한 권 끝내기',done:false},{text:'좋은 문장 필사 노트 만들기',done:false}]
+});
+
+let S;
+try{ S = JSON.parse(localStorage.getItem('reading-receipt-2026')) || SAMPLE(); }catch(e){ S = SAMPLE(); }
+const save = () => { try{ localStorage.setItem('reading-receipt-2026', JSON.stringify(S)); }catch(e){} };
+
+function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toast.h); toast.h=setTimeout(()=>t.classList.remove('on'),2200); }
+
+/* 업로드 이미지를 정해진 비율(가로/세로)로 가운데 잘라 저장 — 이미지 저장 시 찌그러지지 않게 */
+function fileToData(file, max, ratio){
+  return new Promise((ok,no)=>{
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      let sw=img.width, sh=img.height; if(sw/sh>ratio) sw=sh*ratio; else sh=sw/ratio;
+      const sx=(img.width-sw)/2, sy=(img.height-sh)/2, h=Math.min(max,sh), w=h*ratio;
+      const c=document.createElement('canvas'); c.width=Math.round(w); c.height=Math.round(h);
+      c.getContext('2d').drawImage(img,sx,sy,sw,sh,0,0,c.width,c.height); URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg',.86)); };
+    img.onerror = no; img.src = url;
+  });
+}
+
+/* ───── 작성 화면 ───── */
+function renderForm(){
+  $('#name').value = S.name; $('#goal').value = S.goal; $('#read').value = S.read; $('#next').value = S.next;
+  $('#avBig').style.backgroundImage = S.avatar ? `url("${S.avatar}")` : '';
+  $('#presets').innerHTML = AV.map((a,i)=>`<button data-av="${i}" aria-label="기본 캐릭터 ${i+1}" aria-pressed="${S.avatar===a}" style='${bg(a)}'></button>`).join('') + `<button class="up" id="upBtn">사진</button>`;
+  $('#slots').innerHTML = S.books.map((b,i)=>`<div class="slot"><span class="rk">${i+1}</span><span class="thumb"${b && b.cover && /^https:\/\//.test(b.cover) ? ` style='background-image:url("${esc(b.cover)}")'` : ''}></span><div class="tx">${b?`<b>${esc(b.title)}</b><span>${esc(b.author)}${b.publisher?' · '+esc(b.publisher):''}</span>`:'<span>아직 비어 있어요</span>'}</div><button class="act" data-slot="${i}">${b?'바꾸기':'책 고르기'}</button></div>`).join('');
+  $('#todos').innerHTML = S.todos.map((t,i)=>`<div class="todo"><button class="ck" data-ck="${i}" aria-pressed="${t.done}" aria-label="완료 표시">${t.done?'✓':''}</button><input type="text" data-tx="${i}" value="${esc(t.text)}" maxlength="40" aria-label="목표 ${i+1}"><button class="rm" data-rm="${i}" aria-label="목표 삭제">×</button></div>`).join('');
+  $('#addTodo').hidden = S.todos.length >= 6;
+}
+
+const clampN = v => Math.max(0, Math.min(999, parseInt(v,10) || 0));
+$('#name').addEventListener('input', e => { S.name = e.target.value; save(); });
+['goal','read','next'].forEach(k => $('#'+k).addEventListener('input', e => { S[k] = clampN(e.target.value); save(); }));
+document.querySelectorAll('.step').forEach(st => st.addEventListener('click', e => {
+  const d = e.target.closest('button')?.dataset.d; if(!d) return;
+  const k = st.dataset.for; S[k] = clampN(S[k] + Number(d)); $('#'+k).value = S[k]; save();
+}));
+
+$('#presets').addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  if(b.id === 'upBtn') return $('#avFile').click();
+  S.avatar = AV[b.dataset.av]; save(); renderForm();
+});
+$('#avBig').addEventListener('click', () => $('#avFile').click());
+$('#avFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; if(!f) return;
+  try{ S.avatar = await fileToData(f, 360, 1); save(); renderForm(); }catch(err){ toast('이미지를 읽지 못했어요'); }
+  e.target.value = '';
+});
+
+$('#todos').addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  if(b.dataset.ck){ const t=S.todos[b.dataset.ck]; t.done=!t.done; }
+  if(b.dataset.rm){ S.todos.splice(b.dataset.rm,1); }
+  save(); renderForm();
+});
+$('#todos').addEventListener('input', e => { const i=e.target.dataset.tx; if(i!=null){ S.todos[i].text=e.target.value; save(); } });
+$('#addTodo').addEventListener('submit', e => {
+  e.preventDefault(); const v=$('#todoIn').value.trim(); if(!v || S.todos.length>=6) return;
+  S.todos.push({text:v,done:false}); $('#todoIn').value=''; save(); renderForm();
+});
+
+let resetArmed = false;
+$('#reset').addEventListener('click', () => {
+  if(!resetArmed){ resetArmed=true; $('#reset').textContent='한 번 더 누르면 모두 지워져요'; setTimeout(()=>{resetArmed=false;$('#reset').textContent='처음부터 다시 쓰기';},3000); return; }
+  S = {name:'',avatar:AV[0],goal:0,read:0,next:0,books:[null,null,null],todos:[]}; save(); renderForm(); resetArmed=false; $('#reset').textContent='처음부터 다시 쓰기'; toast('새로 시작해요');
+});
+
+/* ───── 책 고르기 시트 ───── */
+let slot = 0;
+function openSheet(i){
+  slot = i; $('#sheetTitle').textContent = `${i+1}위 책 고르기`;
+  $('#sheet').classList.add('on'); setSeg('S'); $('#sIn').value=''; runSearch(); setTimeout(()=>$('#sIn').focus(),50);
+}
+const closeSheet = () => $('#sheet').classList.remove('on');
+function setSeg(w){ $('#paneS').style.display = w==='S'?'flex':'none'; $('#paneM').hidden = w!=='M'; }
+let results = [];
+let seq = 0;
+async function runSearch(){
+  const q = $('#sIn').value.trim(), my = ++seq;
+  if(!q){ results=[]; $('#sNote').textContent=''; $('#res').innerHTML='<p class="note">책 제목만 입력해도 찾을 수 있어요.</p>'; return; }
+  $('#sNote').textContent = '찾는 중…';
+  results = await searchBooks(q);
+  if(my !== seq) return;
+  $('#sNote').textContent = (usingSample ? '미리보기라 샘플 목록에서 찾았어요. · ' : '') + `검색 결과 ${results.length}권`;
+  $('#res').innerHTML = results.length
+    ? results.map((b,i)=>`<button data-pick="${i}"><span class="thumb"${b.cover && /^https:\/\//.test(b.cover) ? ` style='background-image:url("${esc(b.cover)}")'` : ''}></span><span><b>${esc(cleanTitle(b.title))}</b><span>${esc(cleanAuthor(b.author))}${b.publisher?' · '+esc(b.publisher):''}</span></span></button>`).join('')
+    : `<div class="empty"><p>'${esc(q)}'(으)로 찾은 책이 없어요.</p><button class="btn2" id="toManual">직접 입력하기</button></div>`;
+}
+$('#slots').addEventListener('click', e => { const b=e.target.closest('[data-slot]'); if(b) openSheet(+b.dataset.slot); });
+$('#sheetX').addEventListener('click', closeSheet);
+$('#sheet').addEventListener('click', e => { if(e.target.id==='sheet') closeSheet(); });
+$('#res').addEventListener('click', e => { if(e.target.id==='toManual'){ setSeg('M'); $('#mT').value=$('#sIn').value.trim(); $('#mA').value=''; $('#mP').value=''; } });
+$('#mBack').addEventListener('click', () => { setSeg('S'); $('#sIn').focus(); });
+$('#sForm').addEventListener('submit', e => { e.preventDefault(); runSearch(); });
+let sT; $('#sIn').addEventListener('input', () => { clearTimeout(sT); sT=setTimeout(runSearch, 300); });
+$('#res').addEventListener('click', e => {
+  const b = e.target.closest('[data-pick]'); if(!b) return;
+  const r = results[b.dataset.pick]; S.books[slot] = {title:cleanTitle(r.title), author:cleanAuthor(r.author), publisher:r.publisher||'', cover:r.cover||''}; save(); renderForm(); closeSheet();
+});
+$('#paneM').addEventListener('submit', e => {
+  e.preventDefault(); const t=$('#mT').value.trim(); if(!t) return;
+  S.books[slot] = {title:t, author:$('#mA').value.trim(), publisher:$('#mP').value.trim(), cover:''}; save(); renderForm(); closeSheet();
+});
+document.addEventListener('keydown', e => { if(e.key==='Escape'){ closeSheet(); $('#view').classList.remove('on'); } });
+
+/* ───── 영수증 ───── */
+const INK=[43,42,39], PAPER=[253,252,248];
+/* 이미지를 감열지 프린터처럼 두 색 도트(4x4 Bayer 디더링)로 변환. w = 화면에 보일 CSS 너비 */
+const DCACHE = new Map();
+function dither(src, w){
+  const key = w + '|' + src; if(DCACHE.has(key)) return DCACHE.get(key);
+  const p = new Promise(ok => {
+    const img = new Image();
+    img.onload = () => {
+      const h = Math.round(w * (img.naturalHeight || w) / (img.naturalWidth || w));
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0,0,w,h); x.drawImage(img,0,0,w,h);
+      let d; try{ d = x.getImageData(0,0,w,h); }catch(e){ return ok(src); }
+      const B = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5], a = d.data;
+      for(let i=0;i<w*h;i++){
+        const L = (a[i*4]*.3 + a[i*4+1]*.59 + a[i*4+2]*.11 - 128)*1.1 + 160;
+        const on = L < (B[(i%w)%4 + (Math.floor(i/w)%4)*4] + .5)*16, col = on ? INK : PAPER;
+        a[i*4]=col[0]; a[i*4+1]=col[1]; a[i*4+2]=col[2]; a[i*4+3]=255;
+      }
+      x.putImageData(d,0,0);
+      const o = document.createElement('canvas'); o.width = w*3; o.height = h*3;
+      const y = o.getContext('2d'); y.imageSmoothingEnabled = false; y.drawImage(c,0,0,o.width,o.height);
+      ok(o.toDataURL('image/png'));
+    };
+    img.onerror = () => ok(src);
+    if(!src.startsWith('data:')) img.crossOrigin = 'anonymous';
+    img.src = src;
+  });
+  DCACHE.set(key, p); return p;
+}
+const ZZ = flip => `<svg class="zz" viewBox="0 0 380 10" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><path fill="#fdfcf8" d="${flip?'M0 0':'M0 10'}${Array.from({length:38},(_,i)=>` L${i*10+5} ${flip?10:0} L${i*10+10} ${flip?0:10}`).join('')} ${flip?'L380 0 Z':'L380 10 Z'}"/></svg>`;
+function rnd(seed){ let h = 7; for(const c of String(seed)) h = (h*31 + c.charCodeAt(0)) >>> 0; return () => (h = (h*1103515245 + 12345) >>> 0, (h >>> 8) / 16777216); }
+function barcode(seed){ const r = rnd(seed); return Array.from({length:44},()=>`<i style="width:${1+Math.floor(r()*3)}px;margin-right:${1+Math.floor(r()*2)}px"></i>`).join(''); }
+/* 책 더미: 권수에 따라 3~9권 높이로 쌓고, 맨 위에 숫자 */
+function pile(n, label, plan){
+  const r = rnd(label + n), cnt = Math.max(3, Math.min(9, Math.round(n/4)));
+  const books = Array.from({length:cnt},(_,i)=>{
+    const w = 128 + Math.round(r()*52), off = Math.round((r()-.5)*22), ink = !plan && r() < .45, sp = 10 + Math.round(r()*(w-40));
+    return `<div class="vb${ink?' ink':''}" style="width:${w}px;transform:translateX(${off}px)"><i style="left:${sp}px"></i></div>`;
+  }).join('');
+  return `<div class="pile${plan?' plan':''}"><div class="n">${n}<em>권</em></div>${books}<div class="floor"></div><div class="lb">${label}</div></div>`;
+}
+let cardReady = Promise.resolve();
+function renderCard(){
+  const goal=S.goal, read=S.read, pct = goal ? Math.round(read/goal*100) : 0, ok = goal>0 && read>=goal;
+  const d = new Date(), ds = `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;
+  const best = [0,1,2].map(i=>{ const b=S.books[i];
+    return `<div class="row"><span class="rk">${String(i+1).padStart(2,'0')}</span><div class="tx">${b?`<div class="tt">${esc(b.title)}</div><div class="au">${esc(b.author)}${b.publisher?' · '+esc(b.publisher):''}</div>`:'<div class="au">비어 있음</div>'}</div></div>`; }).join('');
+  const todos = S.todos.filter(t=>t.text.trim());
+  const ln = (k,v) => `<div class="ln"><span>${k}</span><span class="ld"></span><b>${v}</b></div>`;
+  $('#card').innerHTML = `${ZZ(false)}<div class="rc">
+    <div class="rc-head"><div class="rc-shop">★ TODOK TODOK READING RECEIPT ★</div><div class="rc-title">2026년 ${esc(S.name.trim()||'나')}의 <span class="nw">독서 영수증</span></div><div class="rc-meta">발행일 ${ds} · 영수증 No.${String(read).padStart(4,'0')}</div></div>
+    <div class="cut"></div>
+    <div class="rc-prof">${S.avatar?`<img class="rc-av" data-dither="48" data-src="${esc(S.avatar)}" alt="">`:'<div class="rc-av"></div>'}<div><small>손님</small><b>${esc(S.name||'이름 없는 독자')}</b></div>${goal>0?`<div class="stamp ${ok?'ok':'next'}"><div>${ok?'목표<br>달성<span>+'+(read-goal)+'권 초과</span>':'그래도<br>당신은<b>상위 30%</b>독서러'}</div></div>`:''}</div>
+    <div class="cut"></div>
+    <div class="rc-sec"><span>올해의 정산</span><span>2026</span></div>
+    ${pile(read,'2026년에 읽은 책',false)}
+    ${ln('목표', goal+'권')}${ln('읽은 책', read+'권')}${ln('달성률', pct+'%')}
+    <div class="dbl"></div>
+    <div class="best"><div class="hd"><span>올해의 책 3대장</span><span>BEST 3</span></div>${best}</div>
+    <div class="cut"></div>
+    <div class="rc-sec"><span>2027 다음 장</span><span>예약</span></div>
+    ${pile(S.next,'2027년 목표',true)}
+    ${todos.length?`<ul class="tl">${todos.map(t=>`<li class="${t.done?'done':''}"><span class="b">${t.done?'✓':''}</span><span>${esc(t.text)}</span></li>`).join('')}</ul>`:''}
+    <div class="dbl"></div>
+    <div class="total"><span>합계</span><span>${read}권</span></div>
+    <div class="barcode">${barcode((S.name||'')+read)}</div>
+    <div class="thanks">올 한 해도 함께 읽어 주셔서 감사합니다.<br>내년에도 잘 부탁해요 ♡</div>
+  </div>${ZZ(true)}`;
+  cardReady = Promise.all([...$('#card').querySelectorAll('img[data-dither]')].map(im =>
+    dither(im.dataset.src, +im.dataset.dither).then(u => new Promise(ok => { im.onload = im.onerror = ok; im.src = u; }))));
+}
+
+/* ───── 탭 & 저장 ───── */
+let tab = 'edit';
+function setTab(t){
+  tab = t; $('#tab-edit').setAttribute('aria-selected', t==='edit'); $('#tab-view').setAttribute('aria-selected', t==='view');
+  $('#pane-edit').hidden = t!=='edit'; $('#pane-view').hidden = t!=='view';
+  $('#dockBtn').textContent = t==='edit' ? '정산표 보기' : '이미지로 저장';
+  if(t==='view'){ renderCard(); const c=$('#card'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }
+  window.scrollTo({top:0});
+}
+$('#tab-edit').addEventListener('click', () => setTab('edit'));
+$('#tab-view').addEventListener('click', () => setTab('view'));
+
+const dlP = (window.claude && typeof window.claude.use === 'function') ? window.claude.use('downloads').catch(()=>null) : Promise.resolve(null);
+let lastBlob = null, lastUrl = '';
+async function saveImage(){
+  const btn = $('#dockBtn'); btn.disabled = true; btn.textContent = '이미지 만드는 중…';
+  try{
+    await document.fonts.ready; await cardReady;
+    const el = $('#card'); el.classList.remove('pop');
+    const canvas = await html2canvas(el, {scale: 1080/el.offsetWidth, backgroundColor: null, useCORS: true, logging: false});
+    lastBlob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+    const fname = `토독토독_2026_독서영수증_${(S.name||'reader').replace(/[\\/:*?"<>|]/g,'')}.png`;
+    const dl = await Promise.race([dlP, new Promise(r=>setTimeout(()=>r(null),400))]);
+    if(dl){
+      try{ await dl.save({filename: fname, data: lastBlob}); toast('이미지를 저장했어요'); return; }
+      catch(err){ if(err && err.code==='declined'){ toast('저장을 취소했어요'); return; } }
+    }
+    if(lastUrl) URL.revokeObjectURL(lastUrl);
+    lastUrl = URL.createObjectURL(lastBlob);
+    $('#viewImg').src = lastUrl; $('#viewDl').href = lastUrl; $('#viewDl').download = fname;
+    const file = new File([lastBlob], fname, {type:'image/png'});
+    $('#viewShare').hidden = !(navigator.canShare && navigator.canShare({files:[file]}));
+    $('#viewShare').onclick = async () => { try{ await navigator.share({files:[file], title:'토독토독 2026 독서 영수증'}); }catch(e){} };
+    $('#view').classList.add('on');
+  }catch(err){ toast('이미지를 만들지 못했어요. 다시 시도해 주세요.'); }
+  finally{ btn.disabled = false; btn.textContent = '이미지로 저장'; }
+}
+$('#dockBtn').addEventListener('click', () => tab==='edit' ? setTab('view') : saveImage());
+$('#viewX').addEventListener('click', () => $('#view').classList.remove('on'));
+
+if(!Array.isArray(S.books) || S.books.length!==3) S.books=[null,null,null];
+if(!Array.isArray(S.todos)) S.todos=[];
+renderForm();
+}
+</script>
+</body>
+</html>

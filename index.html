@@ -61,6 +61,8 @@ input[type=text],input[type=search],input[type=number]{width:100%;min-height:48p
 .todo .rm{width:44px;height:44px;border:0;background:none;color:var(--sub);font-size:20px;flex:none}
 .addrow{display:flex;gap:8px}.addrow button{flex:none;min-width:64px;border:0;border-radius:12px;background:var(--ink);color:var(--panel);font-weight:600}
 .reset{display:block;margin:6px auto 0;border:0;background:none;color:var(--sub);text-decoration:underline;min-height:44px;font-size:14px}
+.inapp{position:sticky;top:0;z-index:6;background:var(--ink);color:var(--on);padding:10px 16px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;font-size:14px}
+.inapp[hidden]{display:none}.inapp p{margin:0}.inapp button{min-height:40px;border:0;border-radius:10px;background:var(--on);color:var(--ink);font-weight:700;padding:0 14px}
 .sample{color:var(--sub);font-size:13px;text-align:center;margin:10px 0 0}
 /* 영수증: 감열지(#fdfcf8) + 차콜 잉크(#2b2a27) 두 가지 색만 사용 */
 .stage{display:flex;justify-content:center;padding:6px 0 4px}
@@ -148,6 +150,10 @@ input[type=text],input[type=search],input[type=number]{width:100%;min-height:48p
 </style>
 </head>
 <body>
+<div class="inapp" id="inapp" hidden>
+  <p id="inappMsg">앱 안에서 열린 화면이라 이미지 저장이 안 될 수 있어요.</p>
+  <button id="inappBtn">기본 브라우저로 열기</button>
+</div>
 <div class="wrap">
   <header>
     <h1>토독토독 2026 독서 정산표</h1>
@@ -472,23 +478,36 @@ $('#tab-edit').addEventListener('click', () => setTab('edit'));
 $('#tab-view').addEventListener('click', () => setTab('view'));
 
 const dlP = (window.claude && typeof window.claude.use === 'function') ? window.claude.use('downloads').catch(()=>null) : Promise.resolve(null);
-let lastBlob = null, lastUrl = '';
+let lastBlob = null;
+/* 카카오톡·인스타그램 등 앱 안 브라우저는 파일 저장을 막는 경우가 많아 기본 브라우저로 열도록 안내 */
+const UA = navigator.userAgent, IS_ANDROID = /Android/i.test(UA);
+const IN_APP = /KAKAOTALK|Instagram|FBAN|FBAV|NAVER\(inapp|Line\/|DaumApps|everytimeApp|; wv\)/i.test(UA);
+if(IN_APP && !window.claude){
+  $('#inapp').hidden = false;
+  if(!/KAKAOTALK/i.test(UA) && !IS_ANDROID){ $('#inappMsg').textContent = '앱 안에서는 저장이 안 될 수 있어요. 메뉴(⋯)에서 \'Safari로 열기\'를 눌러 주세요.'; $('#inappBtn').hidden = true; }
+}
+$('#inappBtn').addEventListener('click', () => {
+  const url = location.href;
+  if(/KAKAOTALK/i.test(UA)) location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(url);
+  else if(IS_ANDROID) location.href = 'intent://' + url.replace(/^https?:\/\//,'') + '#Intent;scheme=https;package=com.android.chrome;end';
+});
 async function saveImage(){
   const btn = $('#dockBtn'); btn.disabled = true; btn.textContent = '이미지 만드는 중…';
   try{
     await document.fonts.ready; await cardReady;
     const el = $('#card'); el.classList.remove('pop');
     const canvas = await html2canvas(el, {scale: 1080/el.offsetWidth, backgroundColor: null, useCORS: true, logging: false});
-    lastBlob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+    /* data URL을 기본으로 씀: 안드로이드 일부 브라우저(삼성 인터넷 등)는 blob: 주소 다운로드·길게 눌러 저장을 못 함 */
+    const dataUrl = canvas.toDataURL('image/png');
+    lastBlob = await new Promise(r => canvas.toBlob(r, 'image/png')) || await (await fetch(dataUrl)).blob();
     const fname = `토독토독_2026_독서영수증_${(S.name||'reader').replace(/[\\/:*?"<>|]/g,'')}.png`;
     const dl = await Promise.race([dlP, new Promise(r=>setTimeout(()=>r(null),400))]);
     if(dl){
       try{ await dl.save({filename: fname, data: lastBlob}); toast('이미지를 저장했어요'); return; }
       catch(err){ if(err && err.code==='declined'){ toast('저장을 취소했어요'); return; } }
     }
-    if(lastUrl) URL.revokeObjectURL(lastUrl);
-    lastUrl = URL.createObjectURL(lastBlob);
-    $('#viewImg').src = lastUrl; $('#viewDl').href = lastUrl; $('#viewDl').download = fname;
+    $('#viewImg').src = dataUrl; $('#viewDl').href = dataUrl; $('#viewDl').download = fname;
+    $('#viewMsg').textContent = IS_ANDROID ? '안 받아지면 이미지를 길게 눌러 \'이미지 다운로드\'를 눌러 주세요.' : '이미지를 길게 눌러 사진첩에 저장할 수도 있어요.';
     const file = new File([lastBlob], fname, {type:'image/png'});
     $('#viewShare').hidden = !(navigator.canShare && navigator.canShare({files:[file]}));
     $('#viewShare').onclick = async () => { try{ await navigator.share({files:[file], title:'토독토독 2026 독서 영수증'}); }catch(e){} };
